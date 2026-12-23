@@ -1,80 +1,55 @@
-# Engineering Case Study — Chattie (Full-Stack Mobile & AI Platform)
+# Chattie — Problem-First Product & Engineering Case Study
 
-> **IP Notice:** Chattie is an active, proprietary product. To protect source code, system prompts, workflow definitions, and business logic, this document omits internal implementation details, credentials, and pricing/roadmap specifics. A live screen-share walkthrough of the app and selected code is available during interviews.
+> **IP Notice:** Chattie is an active, proprietary product currently in final testing ahead of commercial launch. To protect source code, internal workflows, and business IP, this document omits proprietary prompts, credentials, and implementation details.
 
-**Role:** Solo Android, Backend & AI Automation Engineer  
-**Stack:** Kotlin · Jetpack Compose · Material 3 · Navigation 3 · Media3 ExoPlayer · MapLibre · Supabase (PostgreSQL, Realtime, Storage, Edge Functions, RLS) · Event-Driven Automation · Gemini Multimodal LLM · Firebase Cloud Messaging (FCM v1) · Offline Speech Synthesis (MLX)
-
----
-
-## System Overview
-
-Chattie is a production, AI-assisted mobile operations and CRM platform built for solo service businesses to manage customer conversations across **WhatsApp, Email, and Voice Calls** from a single native Android app.
-
-Instead of exposing a fragile prototype, the entire platform was engineered around **four core pillars**:
-
-1. **Multi-Channel AI Communication** — Unified WhatsApp & Email inbox with real-time state sync, message debouncing/batching, AI-assisted draft generation & regeneration, customizable template instructions, 2-way external mailbox label synchronization, and cross-thread context merging so related messages share consistent lead state.
-2. **Multimodal Voice & Call Intelligence** — On-device audio compression, cloud-signed playback fallback, multilingual speech analysis with pause-separated speaker diarization (`Owner` vs `Customer`), and an explicit AI domain-safeguard gate that blocks off-topic, silent, noisy, or adversarial audio.
-3. **CRM, Maps & Real-Time Operations** — Live dashboard with Canvas sparklines, lead qualification stepper, follow-ups & reminder scheduling, unified activity timeline, contact exclusion controls, offline-first persistent disk image caching, and interactive mapping for local clients.
-4. **Defense-in-Depth Security & Push Delivery** — PostgreSQL Row Level Security (RLS), private storage with MIME/filename allowlists, anti-SSRF media checks, ephemeral SHA-256 Security Vault sessions (supporting both strict password-gated and low-friction modes), email OTP recovery, and high-priority FCM v1 push notifications with deep-link routing.
+**Role:** Founder & Solo Engineer (Android, Backend & AI Automation)
 
 ---
 
-## High-Level Architecture
+## The Core Problem
 
-```mermaid
-flowchart TB
-    A["Native Android App<br/>(Kotlin / Jetpack Compose / Material 3)"]
-    B["Edge Functions / API Gateway<br/>(Validation, Auth &amp; Rate Limiting)"]
-    C["Supabase PostgreSQL (RLS)<br/>Realtime &amp; Private Storage"]
-    D["Event-Driven Automation Engine<br/>(Debouncing, Classification &amp; Routing)"]
-    E["Multimodal LLM Layer<br/>(Structured JSON &amp; Safeguards)"]
-    F["External Channels<br/>(WhatsApp, Gmail, FCM v1 Push)"]
+Solo service business owners don't lose revenue because of poor craftsmanship — they lose it because **they can't answer, organize, and follow up on customer inquiries while working on-site**.
 
-    A <-->|HTTPS / RPC / Realtime| C
-    A -->|Authenticated Requests| B
-    B --> D
-    D <--> E
-    D <--> F
-    F -->|Inbound Webhooks / Polling| D
-    D -->|Verified Writes &amp; Audit Events| C
-```
+- Leads arrive scattered across **WhatsApp, Email, and Phone Calls**.
+- Replying manually takes hours, causing eager customers to call a competitor.
+- Important details (garden sizes, addresses, photos, quotes, call commitments) get buried across threads.
+- Spam, suppliers, and off-topic calls steal focus from real paying jobs.
+- Most "AI tools" feel cluttered, unreliable, or not worth paying for.
 
 ---
 
-## Verified Engineering Metrics
+## How Chattie Solves It
 
-| System Area | Outcome |
+1. **One Calm Mobile Hub for Every Lead**
+   Unifies WhatsApp, Email, and Voice Calls inside a clean, Apple-inspired native Android app so owners handle every inquiry in seconds instead of juggling apps.
+2. **Instant, Context-Aware Reply Drafts**
+   Prepares ready-to-review responses and keeps shared lead details and photos connected across separate threads — cutting response time while keeping the owner in control.
+3. **Automatic Signal-vs-Noise Filtering**
+   Separates real customer inquiries from spam, suppliers, and unrelated messages, and blocks silent, noisy, or off-topic call recordings before they pollute the CRM.
+4. **Clear Multilingual Call Notes & Follow-Ups**
+   Converts phone calls into clean summaries, key takeaways, action items, and clearly labeled speaker turns (`Owner:` vs `Customer:` with pause splits) across multiple languages — so no promise or quote request is forgotten.
+5. **Built for Reliability & Trust**
+   Lightweight audio compression (`−91.2%` size), automatic cloud playback fallback when local recordings are missing, strict privacy/access controls, and clear error states instead of confusing failures.
+
+---
+
+## Verified Outcomes
+
+| Problem Area | Measured Result |
 |---|---|
-| **Audio Payload Compression** | `2,214.9 KB` WAV → **`195.5 KB`** mono 24kHz AAC (**−91.2%**) |
-| **Multimodal Safeguard Suite** | **`16 / 16 PASS`** (EN, NL, HI, Hinglish, TE, Tenglish + off-topic, silence, noise, prompt injection) |
-| **Speaker-Role Accuracy** | **`4 / 10 → 10 / 10`** after Chain-of-Thought role verification & balanced few-shot prompting |
-| **Voice Analysis Latency** | **`7.7s` average** end-to-end with automatic retry & failure logging |
-| **App Startup & UI Architecture** | Jetpack Compose + SWR in-memory caching + offline-first disk image cache + AOT Baseline Profile |
-| **Security Posture** | RLS, SHA-256 ephemeral Vault sessions, private buckets, anti-SSRF checks, secret-free git history |
+| **Channel Fragmentation** | 3 channels unified (WhatsApp, Email, Voice Calls) in 1 native Android app |
+| **Heavy Call Audio on Mobile** | `2,214.9 KB` WAV → **`195.5 KB`** mono AAC (**−91.2% size**) |
+| **Unreliable / Off-Topic Audio** | **`16 / 16 PASS`** across EN, NL, HI, Hinglish, TE, Tenglish + adversarial/silent/noise clips |
+| **Confusing Call Transcripts** | **`4 / 10 → 10 / 10`** speaker-role accuracy (`Owner` vs `Customer`) with pause-separated lines |
+| **Processing Speed** | **`7.7s` average** end-to-end call analysis |
 
 ---
 
-## Three Representative Hard Problems Solved
+## Key Learnings From Building Chattie
 
-1. **Cross-Thread Context & Two-Way Channel Sync (Inbox & Messaging):**
-   - Solved split-thread inconsistencies (e.g., attachments arriving on a separate email thread) by merging shared lead state and photos across related threads during both display and AI draft regeneration, paired with two-way mailbox label synchronization and unified owner-sent top sorting across WhatsApp and Email.
-2. **Eliminating Silent LLM Hallucinations & Role Bias (Voice AI):**
-   - Caught a critical production bug where an audio analysis node lacked a wired media input and guessed from metadata notes. Fixed it with branch-safe signed URLs, built a 16-clip offline multilingual test corpus, re-tested with **neutral metadata** (`16/16 PASS`), and fixed 6/10 flipped speaker labels via a structured pre-transcript verification step (`10/10` + pause-separated turns).
-3. **Zero-Trust Hardening Without Hurting Daily UX (Platform Security):**
-   - Replaced generic `HTTP 502` failures with explicit `HTTP 422` domain-safeguard states across DB constraints, Edge Functions, audit logs, and mobile UI. Built a dual-mode Security Vault (strict password challenge vs. seamless off-mode) with hashed ephemeral sessions, OTP reset, and database-enforced field sanitization.
+1. **Value-for-Money & Apple-Inspired Craft:** Early versions of Chattie solved problems technically, but didn't yet justify paid pricing. Inspired by Apple's clean UI, calm UX, reliability, and cohesive brand feel, I refocused Chattie on elevating user experience and solution depth so every interaction earns what customers pay.
+2. **Data as a Product Byproduct *(Planned)*:** Inspired by a product lesson from **Nivas**, for Chattie's next phase I plan to capture everyday usage — specifically which AI responses users **accept, edit, or reject** — as a structured data byproduct to continuously evaluate and train backend LLMs on real-world quality.
 
 ---
-
-## Key Product & Engineering Lessons Learned
-
-1. **Value-for-Money & Apple-Inspired Craft:** Early versions of Chattie solved real problems technically, but the perceived value did not yet match what a paying business expects. Drawing inspiration from Apple — where premium pricing is backed by calm visual hierarchy, intuitive UX, reliability, and clear problem-solution fit — I refocused development on elevating interaction polish, visual quality, and end-to-end dependability so the product earns its price.
-2. **Data as a Product Byproduct *(Planned AI Flywheel)*:** Looking ahead, I plan to capture everyday usage as a compounding data byproduct — specifically tracking which AI-generated drafts owners **accept, edit, or reject**. Turning normal workflow actions into structured preference data creates a feedback loop for continuously evaluating, ranking, and fine-tuning backend LLMs to real business tone and conversion quality.
-
----
-
-## What I'd Like to Walk Through Live
-
-Because the repository is private, I'm happy to share my screen during an interview to walk through the architecture, Android Compose code, database RLS/RPC design, and automated testing harnesses.
 
 **Contact:** R. Siva Naga Charan Kumar · charankumar35777@gmail.com · [LinkedIn](https://www.linkedin.com/in/charanbuilds) · [GitHub](https://github.com/charankumarnaidu703-sketch)
